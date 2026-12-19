@@ -42,6 +42,7 @@ Các bản tin dùng JSON UTF-8. TCP dùng NDJSON: mỗi bản tin kết thúc b
 - [Đặc tả giao thức](docs/PROTOCOL.md)
 - [Thiết kế kiến trúc](docs/ARCHITECTURE.md)
 - [Thiết kế phần cứng](docs/HARDWARE.md)
+- [Kế hoạch chia việc](docs/WORK_PLAN.md)
 
 ## Phạm vi demo
 
