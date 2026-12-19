@@ -66,6 +66,12 @@ class NetHomeConnection:
 
         if not isinstance(response, dict):
             raise ProtocolError("Phản hồi phải là một đối tượng JSON.")
+        expected_cmd = f"{cmd}_ACK"
+        if response.get("cmd") != expected_cmd:
+            raise ProtocolError(
+                f"cmd phản hồi không khớp (mong đợi {expected_cmd!r}, "
+                f"nhận {response.get('cmd')!r})."
+            )
         if response.get("req_id") != req_id:
             raise ProtocolError(
                 f"req_id phản hồi không khớp (mong đợi {req_id!r}, "

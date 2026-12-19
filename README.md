@@ -28,14 +28,30 @@ Các bản tin dùng JSON UTF-8. TCP dùng NDJSON: mỗi bản tin kết thúc b
 | Device–Server | TCP | `50001` | Đăng ký, heartbeat, trạng thái và lệnh điều khiển. |
 | Client–Server | TCP | `50003` | Quản lý và điều khiển từ ứng dụng người dùng. |
 
-## Chạy demo
+## Chạy client
+
+Client hiện là ứng dụng dòng lệnh dùng Python 3.9+ và thư viện chuẩn, không cần cài gói ngoài.
+
+Chạy với server giả lập cục bộ:
+
+```powershell
+python -m client.cli --mock
+```
+
+Kết nối đến server thật:
+
+```powershell
+python -m client.cli --host 192.168.1.10 --port 50003
+```
+
+Đổi `192.168.1.10` thành địa chỉ IP của máy server. Chi tiết luồng sử dụng nằm trong [hướng dẫn client](client/README.md).
+
+## Chạy demo toàn hệ thống
 
 1. Kết nối server, client và các node thiết bị vào cùng mạng LAN; cho phép broadcast UDP và các cổng TCP `50001`, `50003`.
 2. Khởi động các node thiết bị rồi khởi động server và client.
 3. Tạo nhà và phòng, quét thiết bị, thêm thiết bị tìm được vào phòng.
 4. Thử điều khiển thiết bị và kiểm tra trạng thái, kết nối, công suất và giờ hoạt động.
-
-> Repo hiện mới có tài liệu thiết kế, chưa có mã nguồn hoặc lệnh cài đặt/chạy. Bổ sung lệnh cụ thể khi chốt ngôn ngữ, thư viện và cấu trúc chương trình.
 
 ## Tài liệu
 
