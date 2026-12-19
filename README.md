@@ -30,21 +30,21 @@ Các bản tin dùng JSON UTF-8. TCP dùng NDJSON: mỗi bản tin kết thúc b
 
 ## Chạy client
 
-Client hiện là ứng dụng dòng lệnh dùng Python 3.9+ và thư viện chuẩn, không cần cài gói ngoài.
+Client là ứng dụng dòng lệnh C# nhắm .NET 8, không dùng thư viện ngoài. Cần cài .NET 8 SDK để chạy.
 
 Chạy với server giả lập cục bộ:
 
 ```powershell
-python -m client.cli --mock
+dotnet run --project client/NetHomeControl.Client -- --mock
 ```
 
 Kết nối đến server thật:
 
 ```powershell
-python -m client.cli --host 192.168.1.10 --port 50003
+dotnet run --project client/NetHomeControl.Client -- --host 192.168.1.10 --port 50003
 ```
 
-Đổi `192.168.1.10` thành địa chỉ IP của máy server. Chi tiết luồng sử dụng nằm trong [hướng dẫn client](client/README.md).
+Đổi `192.168.1.10` thành địa chỉ IP của máy server. Chi tiết tùy chọn và luồng sử dụng nằm trong [hướng dẫn client](client/README.md).
 
 ## Chạy demo toàn hệ thống
 

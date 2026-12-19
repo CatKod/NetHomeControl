@@ -1,1 +1,0 @@
-"""NetHomeControl command-line client."""

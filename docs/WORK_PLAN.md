@@ -16,7 +16,7 @@ Chia dự án thành ba phần độc lập theo kiến trúc trong [ARCHITECTUR
 
 ## 2. Đức Anh — Ứng dụng Client
 
-**Phạm vi:** giao diện và kết nối client–server.
+**Phạm vi:** ứng dụng dòng lệnh C#/.NET 8 và kết nối client–server.
 
 - Kết nối TCP đến server trên cổng `50003`; gửi NDJSON và ghép phản hồi theo `req_id`.
 - Tạo/xem nhà và phòng; hiển thị thiết bị trong phòng.
@@ -25,7 +25,7 @@ Chia dự án thành ba phần độc lập theo kiến trúc trong [ARCHITECTUR
 - Hiển thị trạng thái online, trạng thái thiết bị, công suất ước tính và giờ hoạt động.
 - Hiển thị lỗi server hoặc trạng thái offline rõ ràng cho người dùng.
 
-**Bàn giao:** client thực hiện được các luồng quản lý, quét, điều khiển và xem chi tiết qua server; có hướng dẫn chạy và thao tác demo.
+**Bàn giao:** client thực hiện được các luồng quản lý, quét, điều khiển và xem chi tiết qua server; có hướng dẫn chạy `dotnet run` và thao tác demo.
 
 ## 3. Tuệ — Thiết bị và chương trình mô phỏng
 
