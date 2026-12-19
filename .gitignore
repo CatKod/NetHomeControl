@@ -1,0 +1,26 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+*.log
+
+# Runtime data (generated locally by Server)
+data/*.json
+data/*.db
+
+# ESP-IDF / PlatformIO / Embedded
+firmware/**/build/
+firmware/**/.pio/
+firmware/**/sdkconfig
+firmware/**/sdkconfig.old
+firmware/**/managed_components/
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
