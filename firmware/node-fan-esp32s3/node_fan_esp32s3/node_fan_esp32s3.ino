@@ -1,7 +1,7 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <ArduinoJson.h>
-#include "../common/nethome_config.h"
+#include "../../common/nethome_config.h"
 
 // Node 2: Quat dien (ESP32-S3 DevKitC-1 + MX1508 + Dong co DC mini 130)
 // Dau noi: GPIO 4 -> MX1508 IN1 (PWM), GPIO 5 -> MX1508 IN2 (LOW), GND chung (xem docs/WIRING.md)
@@ -13,8 +13,19 @@ static const float POWER_MAX_W = 45.0f;
 
 static const int PIN_IN1_PWM = 4;
 static const int PIN_IN2_DIR = 5;
-static const int PWM_FREQ_HZ = 20000;
+static const int PWM_FREQ_HZ = 2000;   // 2kHz cho mo-men khoi dong tot hon tren MX1508 + DC 130
 static const int PWM_RES_BITS = 8;
+
+// LED RGB tich hop tren ESP32-S3 DevKitC-1 (v1.1: GPIO 48, mot so ban v1.0/clone: GPIO 38)
+static const int PIN_ONBOARD_RGB_PRIMARY = 48;
+static const int PIN_ONBOARD_RGB_ALT     = 38;
+
+// Muc PWM cho 3 toc do + xung kick-start cho cap 1
+static const int DUTY_SPEED_1    = 155; // ~61% (chay em, khong bi dung)
+static const int DUTY_SPEED_2    = 200; // ~78%
+static const int DUTY_SPEED_3    = 255; // 100%
+static const int DUTY_KICKSTART  = 230;
+static const int KICKSTART_MS    = 120;
 
 WiFiUDP udp;
 WiFiClient tcp;
@@ -24,6 +35,7 @@ uint16_t serverPort = SERVER_TCP_PORT;
 
 bool stateOn = false;
 int stateSpeed = 0; // 0..3
+int lastAppliedDuty = 0;
 
 String tcpRxLine;
 unsigned long lastHeartbeatMs = 0;
@@ -36,15 +48,42 @@ float calcPowerW() {
     return 45.0f;
 }
 
+void setOnboardRgb(uint8_t r, uint8_t g, uint8_t b) {
+    rgbLedWrite(PIN_ONBOARD_RGB_PRIMARY, r, g, b);
+    rgbLedWrite(PIN_ONBOARD_RGB_ALT, r, g, b);
+}
+
+void updateFanRgbLed(int effectiveSpeed) {
+    // Moi muc 0 -> 3 co 1 mau rieng tren LED RGB cua ESP32-S3:
+    //   Muc 0 (TAT):       Do
+    //   Muc 1 (GIO NHE):   Xanh la
+    //   Muc 2 (GIO VUA):   Xanh duong
+    //   Muc 3 (GIO MANH):  Tim
+    switch (effectiveSpeed) {
+        case 1:  setOnboardRgb(0, 50, 0);   break; // Xanh la
+        case 2:  setOnboardRgb(0, 30, 65);  break; // Xanh duong
+        case 3:  setOnboardRgb(55, 0, 65);  break; // Tim
+        default: setOnboardRgb(45, 0, 0);   break; // Do (Muc 0 - Tat)
+    }
+}
+
 void applyFanHardware() {
     digitalWrite(PIN_IN2_DIR, LOW);
+    int effectiveSpeed = stateOn ? constrain(stateSpeed, 0, 3) : 0;
     int duty = 0;
-    if (stateOn) {
-        if (stateSpeed == 1) duty = 115;      // ~45%
-        else if (stateSpeed == 2) duty = 180; // ~70%
-        else if (stateSpeed >= 3) duty = 255; // 100%
+    if (effectiveSpeed == 1) duty = DUTY_SPEED_1;
+    else if (effectiveSpeed == 2) duty = DUTY_SPEED_2;
+    else if (effectiveSpeed >= 3) duty = DUTY_SPEED_3;
+
+    // Neu dang dung (0) chuyen sang cap 1 -> kich xung ngan vuot ma sat tinh cua dong co DC 130
+    if (lastAppliedDuty == 0 && effectiveSpeed == 1) {
+        ledcWrite(PIN_IN1_PWM, DUTY_KICKSTART);
+        delay(KICKSTART_MS);
     }
+
     ledcWrite(PIN_IN1_PWM, duty);
+    lastAppliedDuty = duty;
+    updateFanRgbLed(effectiveSpeed);
 }
 
 void sendTcpJson(JsonDocument& doc) {
@@ -63,7 +102,7 @@ void sendHello() {
     doc["name"] = DEVICE_NAME;
     doc["password"] = DEVICE_PASSWORD;
     doc["hw"] = true;
-    doc["fw_version"] = "hw-1.0.0";
+    doc["fw_version"] = "hw-1.1.0-rgb";
     doc["power_max_w"] = POWER_MAX_W;
     doc["power_w"] = calcPowerW();
     JsonObject st = doc.createNestedObject("state");
@@ -108,7 +147,7 @@ void handleUdpDiscovery() {
     reply["type"] = DEVICE_TYPE;
     reply["name"] = DEVICE_NAME;
     reply["hw"] = true;
-    reply["fw_version"] = "hw-1.0.0";
+    reply["fw_version"] = "hw-1.1.0-rgb";
     reply["power_max_w"] = POWER_MAX_W;
     reply["ip"] = WiFi.localIP().toString();
     JsonObject st = reply.createNestedObject("state");
@@ -157,6 +196,7 @@ void setup() {
     applyFanHardware();
 
     WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     Serial.print("Connecting WiFi");
     while (WiFi.status() != WL_CONNECTED) {
