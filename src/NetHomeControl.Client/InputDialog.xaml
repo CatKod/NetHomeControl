@@ -1,0 +1,52 @@
+<Window x:Class="NetHomeControl.Client.InputDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        Width="400"
+        Background="#FFFFFF"
+        FontFamily="Segoe UI">
+    <StackPanel Margin="20">
+        <TextBlock x:Name="TxtHeading"
+                   FontSize="16"
+                   FontWeight="SemiBold"
+                   Foreground="#0F172A"
+                   Margin="0,0,0,14" />
+
+        <TextBlock x:Name="LblField1"
+                   FontSize="12.5"
+                   FontWeight="Medium"
+                   Foreground="#334155"
+                   Margin="0,0,0,5" />
+        <ui:TextBox x:Name="TxtField1"
+                    Padding="10,7"
+                    Margin="0,0,0,12" />
+
+        <StackPanel x:Name="PnlField2" Visibility="Collapsed" Margin="0,0,0,12">
+            <TextBlock x:Name="LblField2"
+                       FontSize="12.5"
+                       FontWeight="Medium"
+                       Foreground="#334155"
+                       Margin="0,0,0,5" />
+            <ui:TextBox x:Name="TxtField2"
+                        Padding="10,7" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,6,0,0">
+            <ui:Button Content="Hủy"
+                       Appearance="Secondary"
+                       Padding="16,7"
+                       Margin="0,0,8,0"
+                       IsCancel="True" />
+            <ui:Button Content="Lưu"
+                       Appearance="Primary"
+                       Padding="18,7"
+                       IsDefault="True"
+                       Click="BtnOk_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>
