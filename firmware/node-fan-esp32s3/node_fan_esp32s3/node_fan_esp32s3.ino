@@ -40,6 +40,7 @@ int lastAppliedDuty = 0;
 String tcpRxLine;
 unsigned long lastHeartbeatMs = 0;
 unsigned long lastReconnectMs = 0;
+unsigned long lastWifiCheckMs = 0;
 
 float calcPowerW() {
     if (!stateOn || stateSpeed <= 0) return 0.0f;
@@ -195,25 +196,18 @@ void setup() {
     ledcAttach(PIN_IN1_PWM, PWM_FREQ_HZ, PWM_RES_BITS);
     applyFanHardware();
 
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(true);
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
-    Serial.print("Connecting WiFi");
-    while (WiFi.status() != WL_CONNECTED) {
-        delay(400);
-        Serial.print(".");
-    }
-    Serial.printf("\n[FAN] IP: %s\n", WiFi.localIP().toString().c_str());
+    connectNetHomeWiFi("FAN");
     udp.begin(DISCOVERY_UDP_PORT);
 }
 
 void loop() {
+    maintainNetHomeWiFi("FAN", lastWifiCheckMs);
     handleUdpDiscovery();
 
     if (!tcp.connected()) {
         if (millis() - lastReconnectMs > 2500) {
             lastReconnectMs = millis();
-            if (tcp.connect(serverIp.c_str(), serverPort)) {
+            if (tcp.connect(serverIp.c_str(), serverPort, 800)) {
                 Serial.printf("[FAN] Connected Server %s:%d\n", serverIp.c_str(), serverPort);
                 sendHello();
                 lastHeartbeatMs = millis();

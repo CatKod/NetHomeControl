@@ -321,6 +321,7 @@ int stateTempC = 25;       // 18..30
 String tcpRxLine;
 unsigned long lastHeartbeatMs = 0;
 unsigned long lastReconnectMs = 0;
+unsigned long lastWifiCheckMs = 0;
 bool lastTcpConnected = false;
 
 float calcPowerW() {
@@ -535,20 +536,13 @@ void setup() {
     initSt7701Display();
     renderAcScreen(); // Show boot / CONNECTING state immediately on 2.8" screen
 
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(true);
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
-    Serial.print("[AC] Connecting WiFi");
-    while (WiFi.status() != WL_CONNECTED) {
-        delay(400);
-        Serial.print(".");
-    }
-    Serial.printf("\n[AC] IP: %s\n", WiFi.localIP().toString().c_str());
+    connectNetHomeWiFi("AC");
     udp.begin(DISCOVERY_UDP_PORT);
     renderAcScreen();
 }
 
 void loop() {
+    maintainNetHomeWiFi("AC", lastWifiCheckMs);
     handleUdpDiscovery();
 
     bool connectedNow = tcp.connected();
@@ -560,7 +554,7 @@ void loop() {
     if (!connectedNow) {
         if (millis() - lastReconnectMs > 2500) {
             lastReconnectMs = millis();
-            if (tcp.connect(serverIp.c_str(), serverPort)) {
+            if (tcp.connect(serverIp.c_str(), serverPort, 800)) {
                 Serial.printf("[AC] Connected Server %s:%d\n", serverIp.c_str(), serverPort);
                 lastTcpConnected = true;
                 sendHello();

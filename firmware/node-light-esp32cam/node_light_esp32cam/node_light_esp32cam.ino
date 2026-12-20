@@ -34,6 +34,7 @@ String stateColor = "#FFD700";
 String tcpRxLine;
 unsigned long lastHeartbeatMs = 0;
 unsigned long lastReconnectMs = 0;
+unsigned long lastWifiCheckMs = 0;
 
 float calcPowerW() {
     if (!stateOn) return 0.0f;
@@ -245,15 +246,7 @@ void setup() {
     strip.begin();
     applyLightHardware();
 
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(true);
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
-    Serial.print("Connecting WiFi");
-    while (WiFi.status() != WL_CONNECTED) {
-        delay(400);
-        Serial.print(".");
-    }
-    Serial.printf("\n[LIGHT] IP: %s\n", WiFi.localIP().toString().c_str());
+    connectNetHomeWiFi("LIGHT");
 
     setupOta();
     udp.begin(DISCOVERY_UDP_PORT);
@@ -261,6 +254,7 @@ void setup() {
 }
 
 void loop() {
+    maintainNetHomeWiFi("LIGHT", lastWifiCheckMs);
     // Non-blocking OTA handler: luon san sang ngay ca khi Server chua bat
     ArduinoOTA.handle();
     handleUdpDiscovery();
@@ -268,7 +262,7 @@ void loop() {
     if (!tcp.connected()) {
         if (millis() - lastReconnectMs > 2500) {
             lastReconnectMs = millis();
-            if (tcp.connect(serverIp.c_str(), serverPort)) {
+            if (tcp.connect(serverIp.c_str(), serverPort, 800)) {
                 Serial.printf("[LIGHT] Connected Server %s:%d\n", serverIp.c_str(), serverPort);
                 sendHello();
                 lastHeartbeatMs = millis();
