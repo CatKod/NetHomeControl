@@ -220,20 +220,53 @@ public static class UdpDiscoveryService
     {
         try
         {
+            var candidates = new List<(int Score, string Ip)>();
             foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (nic.OperationalStatus != OperationalStatus.Up) continue;
                 if (nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
 
+                string nameDesc = $"{nic.Name} {nic.Description}".ToLowerInvariant();
+                bool isVirtualOrVpn =
+                    nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel ||
+                    nic.NetworkInterfaceType == NetworkInterfaceType.Ppp ||
+                    nameDesc.Contains("tailscale") ||
+                    nameDesc.Contains("wireguard") ||
+                    nameDesc.Contains("vpn") ||
+                    nameDesc.Contains("vethernet") ||
+                    nameDesc.Contains("hyper-v") ||
+                    nameDesc.Contains("wsl") ||
+                    nameDesc.Contains("vmware") ||
+                    nameDesc.Contains("virtualbox");
+
                 foreach (var uni in nic.GetIPProperties().UnicastAddresses)
                 {
                     if (uni.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    byte[] b = uni.Address.GetAddressBytes();
                     string s = uni.Address.ToString();
-                    if (!s.StartsWith("169.254.", StringComparison.Ordinal))
-                    {
-                        return s;
-                    }
+                    if (b[0] == 169 && b[1] == 254) continue; // APIPA
+
+                    bool isRfc1918 =
+                        b[0] == 192 && b[1] == 168 ||
+                        b[0] == 10 ||
+                        (b[0] == 172 && b[1] >= 16 && b[1] <= 31);
+                    bool isCgnat = b[0] == 100 && b[1] >= 64 && b[1] <= 127; // Tailscale / CGNAT
+
+                    int score = 0;
+                    if (!isVirtualOrVpn) score += 100;
+                    if (nic.NetworkInterfaceType == NetworkInterfaceType.Ethernet ||
+                        nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) score += 50;
+                    if (isRfc1918) score += 40;
+                    if (b[0] == 192 && b[1] == 168) score += 10;
+                    if (isCgnat) score -= 80;
+
+                    candidates.Add((score, s));
                 }
+            }
+
+            if (candidates.Count > 0)
+            {
+                return candidates.OrderByDescending(c => c.Score).First().Ip;
             }
         }
         catch
