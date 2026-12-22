@@ -107,13 +107,12 @@ public sealed class NetHomeConnection : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        if (_reader is not null)
-            await _reader.DisposeAsync();
-        if (_writer is not null)
-            await _writer.DisposeAsync();
+        _reader?.Dispose();
+        _writer?.Dispose();
         _client.Dispose();
+        return ValueTask.CompletedTask;
     }
 }
 
